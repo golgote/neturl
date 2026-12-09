@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- `max_parameters` option: query parameters after this number are ignored by `parseQuery`.
+  Defaults to 1000, set it to `nil` for no limit ([#2](https://github.com/golgote/neturl/issues/2)).
+- `max_depth` option: query parameters nested deeper than this number of brackets are ignored
+  by `parseQuery`. Defaults to 64, set it to `nil` for no limit ([#3](https://github.com/golgote/neturl/issues/3)).
+
+### Changed
+- Query strings with more than 1000 parameters or more than 64 levels of nesting are now
+  truncated by default. Set `max_parameters` or `max_depth` to `nil` to keep the previous behavior.
+
+### Fixed
+- User names and passwords containing `_`, `-`, `~` or other characters allowed by RFC 3986
+  were dropped. Issue reported by [@huntkalio](https://github.com/huntkalio) in [#30](https://github.com/golgote/neturl/issues/30).
+- Values of multidimensional query parameters were not decoded, and were encoded twice when the
+  query was rebuilt. Fix by [@chirkin](https://github.com/chirkin) in [#24](https://github.com/golgote/neturl/pull/24).
+
 ## [1.2] - 2024-12-07
 ### Fixed
 - Fixed a bug in query string parsing when escaped quote was present.
