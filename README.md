@@ -92,6 +92,48 @@ print(u)
 -- http://www.example.com/?json=true&skip=100
 ```
 
+### API reference
+
+#### Fields of a parsed URL
+
+`url.parse()` returns a table with the following fields. Fields that are not in the URL are `nil`, except `authority`, `path` and `query`, which are always set. Unless stated otherwise, values are not percent-decoded.
+
+| Field | Type | Description | Example for `HTTP://User:p%40ss@WWW.Example.com:8080/a/b?x=1#top` |
+|---|---|---|---|
+| `scheme` | string | Scheme, lowercased, without `:`. | `http` |
+| `authority` | string | Everything between `//` and the path, exactly as written: user info, host and port. Empty string if the URL has no authority. | `User:p%40ss@WWW.Example.com:8080` |
+| `userinfo` | string | Everything before `@` in the authority. `nil` if it contains characters RFC 3986 doesn't allow, or if the user name is empty. | `User:p%40ss` |
+| `user` | string | Part of `userinfo` before the last `:`. | `User` |
+| `password` | string | Part of `userinfo` after the last `:`. `nil` if there is no `:`. | `p%40ss` |
+| `host` | string | Host name, lowercased, **without the port**. IPv6 addresses keep their brackets. `nil` if it isn't a valid IPv4 address, IPv6 address or domain name (letters, digits, `-` and `.`). | `www.example.com` |
+| `port` | number | Port as a number, leading zeros removed. Kept even when it's the default port of the scheme. `nil` if not in the URL. | `8080` |
+| `path` | string | Path, percent-encoded: characters that must be encoded are encoded, and already encoded characters stay encoded (an encoded `%2F` is not turned into `/`). `.` and `..` are kept until `normalize()` is called. Empty string if there is no path. | `/a/b` |
+| `query` | table | Parsed query string, see `url.parseQuery()`. Empty table if there is no query string. | `{ x = "1" }` |
+| `fragment` | string | Everything after `#`. | `top` |
+
+The table can be modified directly: changing `host`, `port`, `path`, `query` or any other field changes the URL returned by `tostring()`.
+
+Without a scheme, the URL is kept as relative: `url.parse("/a?b=1")` has a `path` and a `query` but no `host`, and `url.parse("//cdn.example.com/lib.js")` has a `host` but no `scheme`. With a scheme that has no authority, like `mailto:John.Doe@example.com`, everything after `:` is in `path`.
+
+#### Functions
+
+| Function | Description |
+|---|---|
+| `url.parse(str)` | Parses a URL string into the table described above. |
+| `u:build()` or `tostring(u)` | Returns the URL as a string. The port is left out when it's the default port of the scheme, as listed in `url.services`. |
+| `u:setQuery(query)` | Replaces `u.query`. `query` can be a query string or a table. Returns the query string. |
+| `u:setAuthority(str)` | Replaces `authority`, `userinfo`, `user`, `password`, `host` and `port` by parsing `str`. |
+| `u:addSegment(str)` or `u / str` | Adds a segment at the end of the path. Leading `/` are removed and the segment is encoded, `/` included. Modifies `u` and returns it. |
+| `u:normalize()` or `url.normalize(str)` | Removes `.` and `..` segments and duplicate `/` from the path. Modifies `u` and returns it. |
+| `u:resolve(other)` or `url.resolve(base, other)` | Resolves `other` (a string or a parsed URL) against `u`, as described in RFC 2396. Returns the resolved URL. If `other` is a table, it is modified and returned. |
+| `u .. str` or `str .. u` | Returns the URL as a string, concatenated with `str`. |
+| `url.parseQuery(str [, sep])` | Parses a query string into a table. Keys and values are percent-decoded, and spaces in keys are replaced by `_`. Values are always strings: `n=10` gives `"10"`, and a parameter without `=` gives `""`. `sep` defaults to `url.options.separator`. |
+| `url.buildQuery(t [, sep])` | Builds a query string from a table, with keys sorted. Nested tables use the bracket syntax. Values are converted with `tostring()`. |
+| `url.removeDotSegments(path)` | Returns `path` without `.` and `..` segments. |
+| `url.services` | Table of known schemes and their default port, for example `url.services.https` is `443`. |
+| `url.options` | Module options, see above. |
+| `url.version` | Library version. |
+
 ### Differences with luasocket/url.lua
 
 - Luasocket/url.lua can't parse http://www.example.com?url=net correctly because there are no path.
