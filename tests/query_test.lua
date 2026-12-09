@@ -6,7 +6,7 @@ local url = require 'net.url'
 local s
 local q
 
-plan(31)
+plan(40)
 
 s = "first=abc&a[]=123&a[]=false&b[]=str&c[]=3.5&a[]=last"
 q = url.parseQuery(s)
@@ -218,3 +218,50 @@ q = url.parseQuery(s)
 is_deeply(q, {
   a = "b\"c=d",
 }, "Test quote and two equal signs in parameters")
+
+
+-- Tickets #2 and #3
+url.options.cumulative_parameters = false
+
+local function count_keys(t)
+  local n = 0
+  for _ in pairs(t) do n = n + 1 end
+  return n
+end
+
+local many = {}
+for i = 1, 1001 do many[i] = "p" .. i .. "=" .. i end
+many = table.concat(many, "&")
+
+q = url.parseQuery(many)
+is(count_keys(q), 1000, "Parameters after max_parameters (1000 by default) are ignored")
+is(q.p1001, nil, "Parameter 1001 is ignored by default")
+
+url.options.max_parameters = 2
+q = url.parseQuery("a=1&b=2&c=3")
+is_deeply(q, {a = "1", b = "2"}, "Parameters after max_parameters are ignored")
+
+url.options.max_parameters = nil
+q = url.parseQuery(many)
+is(count_keys(q), 1001, "No parameter limit when max_parameters is nil")
+url.options.max_parameters = 1000
+
+local deep = "a" .. string.rep("[x]", 64) .. "=1"
+q = url.parseQuery(deep .. "&b" .. string.rep("[x]", 65) .. "=2&c=3")
+is(q.b, nil, "Parameters deeper than max_depth (64 by default) are ignored")
+local t = q.a
+for i = 1, 64 do t = t and t.x end
+is(t, "1", "Parameters with a depth of 64 are kept by default")
+
+url.options.max_depth = 2
+q = url.parseQuery("a[b][c]=1&d[e][f][g]=2&h=3")
+is_deeply(q, {a = {b = {c = "1"}}, h = "3"}, "Parameters deeper than max_depth are ignored")
+
+url.options.max_depth = 0
+q = url.parseQuery("a[b]=1&c=2")
+is_deeply(q, {c = "2"}, "max_depth = 0 ignores all bracketed parameters")
+
+url.options.max_depth = nil
+q = url.parseQuery("b" .. string.rep("[x]", 65) .. "=2")
+ok(q.b ~= nil, "No depth limit when max_depth is nil")
+url.options.max_depth = 64

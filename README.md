@@ -56,6 +56,8 @@ print(u)
 - `legal_in_path` is a table of characters that will not be url encoded in path components.
 - `legal_in_query` is a table of characters that will not be url encoded in query values. Query parameters on the other hand only support a small set of legal characters (`-_.`).
 - `query_plus_is_space` is true by default, so a plus sign in a query value will be converted to %20 (space), not %2B (plus).
+- `max_parameters` is 1000 by default. Query parameters after this number are ignored. Set it to `nil` for no limit.
+- `max_depth` is 64 by default. Query parameters nested deeper than this number of brackets, like `a[b][c]` (depth 2), are ignored. Set it to `nil` for no limit.
 
 If one wants to have the `+` sign as is in path segments, one can add it to the list of
 legal characters in path. For example:
