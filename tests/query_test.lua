@@ -6,7 +6,7 @@ local url = require 'net.url'
 local s
 local q
 
-plan(40)
+plan(50)
 
 s = "first=abc&a[]=123&a[]=false&b[]=str&c[]=3.5&a[]=last"
 q = url.parseQuery(s)
@@ -265,3 +265,43 @@ url.options.max_depth = nil
 q = url.parseQuery("b" .. string.rep("[x]", 65) .. "=2")
 ok(q.b ~= nil, "No depth limit when max_depth is nil")
 url.options.max_depth = 64
+
+
+-- Ticket #5
+url.options.query_nesting = "dots"
+
+s = "select=*,actors(*)&actors.order=last_name,first_name&roles.actors.first_name=like.*Tom*"
+q = url.parseQuery(s)
+is_deeply(q, {
+  select = "*,actors(*)",
+  actors = {order = "last_name,first_name"},
+  roles = {actors = {first_name = "like.*Tom*"}}
+}, "query_nesting = dots parses nested names")
+is(tostring(q), "actors.order=last_name,first_name&roles.actors.first_name=like.*Tom*&select=*,actors(*)", "query_nesting = dots builds nested names")
+
+s = "not.and=(a.gte.0,a.lte.100)"
+is(tostring(url.parseQuery(s)), s, "query_nesting = dots keeps dotted names when rebuilt")
+
+q = url.parseQuery("a.0=x&a.1=y")
+is_deeply(q, {a = {[0] = "x", [1] = "y"}}, "query_nesting = dots converts numeric names")
+
+q = url.parseQuery("a[b]=1")
+is_deeply(q, {["a[b]"] = "1"}, "query_nesting = dots doesn't parse brackets")
+
+is(url.buildQuery({a = {b = {c = 1}}}), "a.b.c=1", "buildQuery with query_nesting = dots")
+
+url.options.max_depth = 1
+q = url.parseQuery("a.b.c=1&d.e=2")
+is_deeply(q, {d = {e = "2"}}, "max_depth applies to query_nesting = dots")
+url.options.max_depth = 64
+
+url.options.query_nesting = false
+q = url.parseQuery("a[b]=1&c.d=2")
+is_deeply(q, {["a[b]"] = "1", ["c.d"] = "2"}, "query_nesting = false keeps names as they are")
+is(tostring(q), "a%5Bb%5D=1&c.d=2", "query_nesting = false builds names as they are")
+
+url.options.query_nesting = nil
+q = url.parseQuery("a[b]=1")
+is_deeply(q, {a = {b = "1"}}, "query_nesting = nil uses brackets")
+
+url.options.query_nesting = "brackets"

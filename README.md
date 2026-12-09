@@ -57,7 +57,18 @@ print(u)
 - `legal_in_query` is a table of characters that will not be url encoded in query values. Query parameters on the other hand only support a small set of legal characters (`-_.`).
 - `query_plus_is_space` is true by default, so a plus sign in a query value will be converted to %20 (space), not %2B (plus).
 - `max_parameters` is 1000 by default. Query parameters after this number are ignored. Set it to `nil` for no limit.
-- `max_depth` is 64 by default. Query parameters nested deeper than this number of brackets, like `a[b][c]` (depth 2), are ignored. Set it to `nil` for no limit.
+- `max_depth` is 64 by default. Query parameters nested deeper than this number of levels, like `a[b][c]` (depth 2), are ignored. Set it to `nil` for no limit.
+- `query_nesting` sets how nested query parameter names are written:
+  - `"brackets"` (default): `a[b][c]=1`, as in PHP.
+  - `"dots"`: `a.b.c=1`, as in [PostgREST](https://postgrest.org). Brackets are then not parsed.
+  - `false`: parameter names are kept as they are, `a[b]=1` gives the key `"a[b]"`. Nested tables passed to `url.buildQuery()` are still built with brackets.
+
+```lua
+url.options.query_nesting = "dots"
+q = url.parseQuery("select=*,actors(*)&actors.order=last_name")
+print(q.actors.order)
+-- last_name
+```
 
 If one wants to have the `+` sign as is in path segments, one can add it to the list of
 legal characters in path. For example:
@@ -128,7 +139,7 @@ Without a scheme, the URL is kept as relative: `url.parse("/a?b=1")` has a `path
 | `u:resolve(other)` or `url.resolve(base, other)` | Resolves `other` (a string or a parsed URL) against `u`, as described in RFC 2396. Returns a new URL table: neither `u` nor `other` is modified. |
 | `u .. str` or `str .. u` | Returns the URL as a string, concatenated with `str`. |
 | `url.parseQuery(str [, sep])` | Parses a query string into a table. Keys and values are percent-decoded, and spaces in keys are replaced by `_`. Values are always strings: `n=10` gives `"10"`, and a parameter without `=` gives `""`. `sep` defaults to `url.options.separator`. |
-| `url.buildQuery(t [, sep])` | Builds a query string from a table, with keys sorted. Nested tables use the bracket syntax. Values are converted with `tostring()`. |
+| `url.buildQuery(t [, sep])` | Builds a query string from a table, with keys sorted. Nested tables use the syntax set by `url.options.query_nesting`. Values are converted with `tostring()`. |
 | `url.removeDotSegments(path)` | Returns `path` without `.` and `..` segments. |
 | `url.services` | Table of known schemes and their default port, for example `url.services.https` is `443`. |
 | `url.options` | Module options, see above. |

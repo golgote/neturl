@@ -14,8 +14,8 @@ M.version = "1.2"
 -- - `legal_in_query` is a table of characters that will not be url encoded in query values. Query parameters only support a small set of legal characters (-_.).
 -- - `query_plus_is_space` is true by default, so a plus sign in a query value will be converted to %20 (space), not %2B (plus)
 -- - `max_parameters` is 1000 by default. Query parameters after this number are ignored. Set to nil for no limit.
--- - `max_depth` is 64 by default. Query parameters nested deeper than this number of brackets, like `a[b][c]` (depth 2), are ignored. Set to nil for no limit.
--- @todo Add option to process dots in parameter names, ie. `param.filter=1`
+-- - `max_depth` is 64 by default. Query parameters nested deeper than this number of levels, like `a[b][c]` (depth 2), are ignored. Set to nil for no limit.
+-- - `query_nesting` is "brackets" by default, for nested parameter names like `a[b][c]`. Set to "dots" for `a.b.c`, or false to keep parameter names as they are.
 M.options = {
 	separator = '&',
 	cumulative_parameters = false,
@@ -34,7 +34,8 @@ M.options = {
 	},
 	query_plus_is_space = true,
 	max_parameters = 1000,
-	max_depth = 64
+	max_depth = 64,
+	query_nesting = "brackets"
 }
 
 --- list of known and common scheme ports
@@ -178,6 +179,8 @@ function M.buildQuery(tab, sep, key)
 		if key then
 			if M.options.cumulative_parameters and string.find(name, '^%d+$') then
 				name = tostring(key)
+			elseif M.options.query_nesting == "dots" then
+				name = tostring(key) .. '.' .. name
 			else
 				name = string.format('%s[%s]', tostring(key), tostring(name))
 			end
@@ -196,9 +199,17 @@ function M.buildQuery(tab, sep, key)
 	return table.concat(query, sep)
 end
 
+local function nestedKey(v)
+	if string.find(v, "^-?%d+$") then
+		return tonumber(v)
+	end
+	return v
+end
+
 --- Parses the querystring to a table
 -- This function can parse multidimensional pairs and is mostly compatible
--- with PHP usage of brackets in key names like ?param[key]=value
+-- with PHP usage of brackets in key names like ?param[key]=value,
+-- or with dots like ?param.key=value if `query_nesting` is "dots"
 -- @param str The querystring to parse
 -- @param sep The separator between key/value pairs, defaults to `&`
 -- @return a table representing the query key/value pairs
@@ -208,6 +219,7 @@ function M.parseQuery(str, sep)
 	end
 	local max_parameters = M.options.max_parameters
 	local max_depth = M.options.max_depth
+	local nesting = M.options.query_nesting
 
 	local values = {}
 	local count = 0
@@ -218,17 +230,27 @@ function M.parseQuery(str, sep)
 		end
 		local key = decodeValue(key)
 		local keys = {}
-		key = key:gsub('%[([^%]]*)%]', function(v)
-				-- extract keys between balanced brackets
-				if string.find(v, "^-?%d+$") then
-					v = tonumber(v)
-				else
-					v = decodeValue(v)
+		if nesting == "dots" then
+			local name, rest = key:match('^([^%.]*)%.(.*)$')
+			if name then
+				key = name
+				for v in (rest .. '.'):gmatch('([^%.]*)%.') do
+					table.insert(keys, nestedKey(v))
 				end
-				table.insert(keys, v)
-				return "="
-		end)
-		key = key:gsub('=+.*$', "")
+			end
+		elseif nesting ~= false then
+			key = key:gsub('%[([^%]]*)%]', function(v)
+					-- extract keys between balanced brackets
+					if string.find(v, "^-?%d+$") then
+						v = tonumber(v)
+					else
+						v = decodeValue(v)
+					end
+					table.insert(keys, v)
+					return "="
+			end)
+			key = key:gsub('=+.*$', "")
+		end
 		key = key:gsub('%s', "_") -- remove spaces in parameter name
 		val = val:gsub('^=+', "")
 
