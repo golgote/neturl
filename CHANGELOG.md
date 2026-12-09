@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.3] - 2026-12-09
 ### Added
 - `max_parameters` option: query parameters after this number are ignored by `parseQuery`.
   Defaults to 1000, set it to `nil` for no limit ([#2](https://github.com/golgote/neturl/issues/2)).

@@ -5,7 +5,7 @@
 -- @alias	M
 
 local M = {}
-M.version = "1.2"
+M.version = "1.3"
 
 --- url options
 -- - `separator` is set to `&` by default but could be anything like `&amp;amp;` or `;`
