@@ -13,8 +13,8 @@ M.version = "1.2"
 -- - `legal_in_path` is a table of characters that will not be url encoded in path components
 -- - `legal_in_query` is a table of characters that will not be url encoded in query values. Query parameters only support a small set of legal characters (-_.).
 -- - `query_plus_is_space` is true by default, so a plus sign in a query value will be converted to %20 (space), not %2B (plus)
--- @todo Add option to limit the size of the argument table
--- @todo Add option to limit the depth of the argument table
+-- - `max_parameters` is 1000 by default. Query parameters after this number are ignored. Set to nil for no limit.
+-- - `max_depth` is 64 by default. Query parameters nested deeper than this number of brackets, like `a[b][c]` (depth 2), are ignored. Set to nil for no limit.
 -- @todo Add option to process dots in parameter names, ie. `param.filter=1`
 M.options = {
 	separator = '&',
@@ -32,7 +32,9 @@ M.options = {
 		["'"] = true, [";"] = true, ["("] = true, [")"] = true,
 		["@"] = true, ["$"] = true,
 	},
-	query_plus_is_space = true
+	query_plus_is_space = true,
+	max_parameters = 1000,
+	max_depth = 64
 }
 
 --- list of known and common scheme ports
@@ -199,15 +201,21 @@ end
 -- with PHP usage of brackets in key names like ?param[key]=value
 -- @param str The querystring to parse
 -- @param sep The separator between key/value pairs, defaults to `&`
--- @todo limit the max number of parameters with M.options.max_parameters
 -- @return a table representing the query key/value pairs
 function M.parseQuery(str, sep)
 	if not sep then
 		sep = M.options.separator or '&'
 	end
+	local max_parameters = M.options.max_parameters
+	local max_depth = M.options.max_depth
 
 	local values = {}
+	local count = 0
 	for key,val in str:gmatch(string.format('([^%s=]+)(=*[^%s]*)', sep, sep)) do
+		count = count + 1
+		if max_parameters and count > max_parameters then
+			break
+		end
 		local key = decodeValue(key)
 		local keys = {}
 		key = key:gsub('%[([^%]]*)%]', function(v)
@@ -224,36 +232,37 @@ function M.parseQuery(str, sep)
 		key = key:gsub('%s', "_") -- remove spaces in parameter name
 		val = val:gsub('^=+', "")
 
-		if not values[key] then
-			values[key] = {}
-		end
-		if #keys > 0 and type(values[key]) ~= 'table' then
-			values[key] = {}
-		elseif #keys == 0 and type(values[key]) == 'table' then
-			values[key] = decodeValue(val)
-		elseif M.options.cumulative_parameters
-			and type(values[key]) == 'string' then
-			values[key] = { values[key] }
-			table.insert(values[key], decodeValue(val))
-		end
+		if not max_depth or #keys <= max_depth then
+			if not values[key] then
+				values[key] = {}
+			end
+			if #keys > 0 and type(values[key]) ~= 'table' then
+				values[key] = {}
+			elseif #keys == 0 and type(values[key]) == 'table' then
+				values[key] = decodeValue(val)
+			elseif M.options.cumulative_parameters
+				and type(values[key]) == 'string' then
+				values[key] = { values[key] }
+				table.insert(values[key], decodeValue(val))
+			end
 
-		local t = values[key]
-		for i,k in ipairs(keys) do
-			if type(t) ~= 'table' then
-				t = {}
+			local t = values[key]
+			for i,k in ipairs(keys) do
+				if type(t) ~= 'table' then
+					t = {}
+				end
+				if k == "" then
+					k = #t+1
+				end
+				if not t[k] then
+					t[k] = {}
+				end
+				if i == #keys then
+					t[k] = decodeValue(val)
+				end
+				t = t[k]
 			end
-			if k == "" then
-				k = #t+1
-			end
-			if not t[k] then
-				t[k] = {}
-			end
-			if i == #keys then
-				t[k] = decodeValue(val)
-			end
-			t = t[k]
 		end
-
 	end
 	setmetatable(values, { __tostring = M.buildQuery })
 	return values
