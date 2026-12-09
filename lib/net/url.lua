@@ -340,7 +340,8 @@ function M:setAuthority(authority)
 				self.password = v
 				return ''
 		end)
-		if string.find(userinfo, "^[%w%+%.]+$") then
+		-- RFC 3986 userinfo: unreserved / pct-encoded / sub-delims
+		if string.find(userinfo, "^[%w%-%._~!%$&'%(%)%*%+,;=%%]+$") then
 			self.user = userinfo
 		else
 			-- incorrect userinfo

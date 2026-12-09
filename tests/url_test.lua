@@ -6,7 +6,7 @@ local url = require 'net.url'
 local s
 local q
 
-plan(137)
+plan(142)
 
 local u = url.parse("http://www.example.com")
 u.query.net = "url"
@@ -49,6 +49,15 @@ is("gopher://example.com/#lua", tostring(u), "Test fragment")
 
 u = url.parse("https://example.com\\uFF03@bing.com")
 is(u.userinfo, nil, "Removes invalid userinfo")
+
+u = url.parse("http://abc_def:xyz_hkl@127.0.0.1:12345")
+is(u.user, "abc_def", "Underscore allowed in user")
+is(u.password, "xyz_hkl", "Underscore allowed in password")
+is(tostring(u), "http://abc_def:xyz_hkl@127.0.0.1:12345", "Userinfo with underscore round-trips")
+
+u = url.parse("http://my-user~1:p%40ss@example.com/")
+is(u.user, "my-user~1", "Dash and tilde allowed in user")
+is(u.password, "p%40ss", "Percent-encoded password kept")
 
 u = url.parse("http:// lua.org")
 is(u.host, nil, "Removes invalid hostname")
