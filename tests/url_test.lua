@@ -6,7 +6,7 @@ local url = require 'net.url'
 local s
 local q
 
-plan(142)
+plan(147)
 
 local u = url.parse("http://www.example.com")
 u.query.net = "url"
@@ -123,6 +123,21 @@ for k,v in pairs(test1) do
 	local res = u:resolve(k)
 	is(tostring(res), v, "Test resolve '".. k.."' => '"..v..' => '..tostring(res))
 end
+
+local rel = url.parse("img/logo.png")
+local a = url.parse("http://site-a.com/blog/"):resolve(rel)
+local b = url.parse("http://site-b.org/news/"):resolve(rel)
+is(tostring(rel), "img/logo.png", "resolve doesn't modify a parsed relative url")
+is(tostring(a), "http://site-a.com/blog/img/logo.png", "resolve a parsed relative url")
+is(tostring(b), "http://site-b.org/news/img/logo.png", "resolve the same parsed relative url against another base")
+
+local abs = url.parse("https://other.com/x")
+ok(url.parse("http://a/b"):resolve(abs) ~= abs, "resolve returns a new table for an absolute url")
+
+local base = url.parse("http://a/b?q=1")
+local res = base:resolve("")
+res.query.q = "2"
+is(tostring(base), "http://a/b?q=1", "Changing the resolved query doesn't modify the base url")
 
 local test2 = {
 	["/foo/bar/."] = "/foo/bar/",
