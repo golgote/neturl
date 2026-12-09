@@ -16,6 +16,13 @@
   were dropped. Issue reported by [@huntkalio](https://github.com/huntkalio) in [#30](https://github.com/golgote/neturl/issues/30).
 - Values of multidimensional query parameters were not decoded, and were encoded twice when the
   query was rebuilt. Fix by [@chirkin](https://github.com/chirkin) in [#24](https://github.com/golgote/neturl/pull/24).
+- `resolve` modified the url passed as argument when it was a table, and could share its query table
+  with the base url. It now always returns a new table, as documented. Code that relied on the argument
+  being modified must use the returned value instead.
+
+### Documentation
+- API reference in the README, with the exact meaning of each field of a parsed url
+  ([#27](https://github.com/golgote/neturl/issues/27)).
 
 ## [1.2] - 2024-12-07
 ### Fixed

@@ -125,7 +125,7 @@ Without a scheme, the URL is kept as relative: `url.parse("/a?b=1")` has a `path
 | `u:setAuthority(str)` | Replaces `authority`, `userinfo`, `user`, `password`, `host` and `port` by parsing `str`. |
 | `u:addSegment(str)` or `u / str` | Adds a segment at the end of the path. Leading `/` are removed and the segment is encoded, `/` included. Modifies `u` and returns it. |
 | `u:normalize()` or `url.normalize(str)` | Removes `.` and `..` segments and duplicate `/` from the path. Modifies `u` and returns it. |
-| `u:resolve(other)` or `url.resolve(base, other)` | Resolves `other` (a string or a parsed URL) against `u`, as described in RFC 2396. Returns the resolved URL. If `other` is a table, it is modified and returned. |
+| `u:resolve(other)` or `url.resolve(base, other)` | Resolves `other` (a string or a parsed URL) against `u`, as described in RFC 2396. Returns a new URL table: neither `u` nor `other` is modified. |
 | `u .. str` or `str .. u` | Returns the URL as a string, concatenated with `str`. |
 | `url.parseQuery(str [, sep])` | Parses a query string into a table. Keys and values are percent-decoded, and spaces in keys are replaced by `_`. Values are always strings: `n=10` gives `"10"`, and a parameter without `=` gives `""`. `sep` defaults to `url.options.separator`. |
 | `url.buildQuery(t [, sep])` | Builds a query string from a table, with keys sorted. Nested tables use the bracket syntax. Values are converted with `tostring()`. |

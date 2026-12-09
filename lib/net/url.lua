@@ -451,6 +451,14 @@ function M.removeDotSegments(path)
 	return ret
 end
 
+local function copy(t)
+	local c = {}
+	for k, v in pairs(t) do
+		c[k] = type(v) == 'table' and copy(v) or v
+	end
+	return setmetatable(c, getmetatable(t))
+end
+
 local function reducePath(base_path, relative_path)
 	if string.sub(relative_path, 1, 1) == "/" then
 		return '/' .. string.gsub(relative_path, '^[%./]+', '')
@@ -492,6 +500,8 @@ function M:resolve(other)
 	end
 	if type(other) == "string" then
 		other = M.parse(other)
+	else
+		other = copy(other)
 	end
 	if other.scheme then
 		return other
@@ -503,7 +513,7 @@ function M:resolve(other)
 				other.path = self.path
 				local query = other.query
 				if not query or not next(query) then
-					other.query = self.query
+					other.query = copy(self.query)
 				end
 			else
 				other.path = reducePath(self.path, other.path)
