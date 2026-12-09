@@ -6,6 +6,9 @@
   Defaults to 1000, set it to `nil` for no limit ([#2](https://github.com/golgote/neturl/issues/2)).
 - `max_depth` option: query parameters nested deeper than this number of brackets are ignored
   by `parseQuery`. Defaults to 64, set it to `nil` for no limit ([#3](https://github.com/golgote/neturl/issues/3)).
+- `query_nesting` option: nested query parameter names can use dots (`a.b.c=1`, as in PostgREST)
+  instead of brackets, or be kept as they are with `false`. Defaults to `"brackets"`
+  ([#5](https://github.com/golgote/neturl/issues/5)).
 
 ### Changed
 - Query strings with more than 1000 parameters or more than 64 levels of nesting are now
